@@ -133,6 +133,45 @@ al30d = po.InstrumentConfig(
 )
 ```
 
+### Excel cashflow interchange
+
+Use the public Python API for download and upload in the external web application.
+
+```python
+from portfolio_optimization import (
+    CASHFLOW_TEMPLATE_FILENAME, CASHFLOW_TEMPLATE_CONTENT_TYPE,
+    CashflowExcelError, build_cashflow_template, import_cashflows_excel, analyze_portfolio,
+)
+
+workbook_bytes = build_cashflow_template()
+# HTTP headers: Content-Type = CASHFLOW_TEMPLATE_CONTENT_TYPE
+# Content-Disposition = f'attachment; filename="{CASHFLOW_TEMPLATE_FILENAME}"'
+try:
+    updated_config = import_cashflows_excel(config, uploaded_bytes)
+    result = analyze_portfolio(updated_config)
+    bond_ytm = result.fixed_income_metrics["BOND"].ytm_annual  # annual decimal yield
+except CashflowExcelError as exc:
+    client_error = exc.to_dict()  # includes sheet, row, field and instrument_id
+```
+
+Enter monetary events in `Cashflows` using the seven template headers. Dates are
+Excel dates or ISO `YYYY-MM-DD`. `ex_date` is optional. Enter a coupon, an amortization,
+or both as monetary amounts per `reference_nominal`. Use the currency and nominal
+basis configured for each instrument. `Instructions` and `Fictional examples` are
+reference sheets. Include the complete schedule for each instrument you import,
+including any historical events you want to keep. The engine counts every same-date
+row, including identical rows. The updated configuration is available only after
+the entire workbook passes validation.
+
+The importer validates each schedule using the engine's settlement, ex-date and
+amortization rules. If neither a settlement date nor `config.as_of_date` is available,
+pass `valuation_dates={"INSTRUMENT_ID": verified_quote_date}` with Python `date`
+values and use the same quote dates for analysis. To infer the residual nominal
+from the supplied schedule, omit both `residual_nominal` and `amortization_factor`
+when constructing the configuration. `to_dict()` includes resolved values, which
+are treated as explicit if they are sent back as input. The usual price conventions
+and historical coverage settings apply to imported schedules.
+
 ## Known Data Limitations
 
 1. **IOL Argentine Bonds & ONs Historical Price Return & Coverage**: Public IOL `/Titulo/DatosHistoricos` supplies daily unadjusted market prices (`Cierre`) in the instrument's native currency/species (quoted per 100 original nominal on BCBA) and does **not** adjust for coupon payments or principal amortizations. Newly issued instruments (for example `AEC3D` listed in August 2026) have legitimate partial history (`partial_coverage=True`) and may be blocked by `RiskModelConfig.min_weekly_observations` (default `52`) unless a shorter window, external total-return series (`prices_usd_override`), or explicit proxy (`historical_proxy_ticker` + `risk.allow_explicit_proxies=True`) is configured. The engine NEVER fabricates historical returns from coupon schedules or snapshot quotes and NEVER applies today's implicit `AL30/AL30D` MEP rate or official `ARS=X` to historical ARS bond prices. Standalone quote acquisition (`fetch_iol_quotes_for_instruments`) and contractual YTM valuation (`evaluate_fixed_income_instrument`) remain available regardless.

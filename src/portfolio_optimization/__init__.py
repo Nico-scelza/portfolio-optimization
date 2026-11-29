@@ -6,6 +6,10 @@ initialization, and no API key validation.
 
 from __future__ import annotations
 
+from .cashflow_excel import (
+    CASHFLOW_TEMPLATE_FILENAME, CASHFLOW_TEMPLATE_CONTENT_TYPE, CashflowExcelError,
+    build_cashflow_template, import_cashflows_excel,
+)
 from ._display import is_display_enabled
 from .analytics import (
     analizar_contribucion_marginal_riesgo,
@@ -176,6 +180,11 @@ def __getattr__(name: str) -> object:
 
 
 __all__ = [
+    "CASHFLOW_TEMPLATE_FILENAME",
+    "CASHFLOW_TEMPLATE_CONTENT_TYPE",
+    "CashflowExcelError",
+    "build_cashflow_template",
+    "import_cashflows_excel",
     "is_display_enabled",
     "FRED_API_KEY",
     "FRED_BASE_URL",
