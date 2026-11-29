@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
+from typing import Any, ClassVar, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 from urllib.parse import urlsplit
 
 import numpy as np
@@ -360,6 +360,9 @@ class FixedIncomeTerms:
     confirm historical coverage explicitly (including confirmed payment-free periods).
     """
 
+    # Keep constructor provenance outside the serialized configuration.
+    _residual_explicit: ClassVar[bool] = True
+
     cashflow_currency: str
     reference_nominal: float
     maturity_date: date
@@ -383,6 +386,8 @@ class FixedIncomeTerms:
     historical_price_type: Optional[str] = None
 
     def __post_init__(self) -> None:
+        residual_explicit = self.residual_nominal is not None or self.amortization_factor is not None
+        object.__setattr__(self, "_residual_explicit", residual_explicit)
         ccy = str(self.cashflow_currency or "").strip().upper()
         if not ccy:
             raise FixedIncomeValidationError("FixedIncomeTerms requires non-empty 'cashflow_currency'.")

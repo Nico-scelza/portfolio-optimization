@@ -9,6 +9,8 @@ description = "Stateless multi-asset portfolio optimization engine (Annualized D
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "openpyxl>=3.1",
+    "defusedxml>=0.7.1",
     "numpy",
     "pandas>=2.1",
     "scipy",

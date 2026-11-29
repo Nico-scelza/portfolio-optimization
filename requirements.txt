@@ -1,4 +1,6 @@
 # Core stateless multi-asset engine dependencies (verified on pandas 3.x)
+openpyxl>=3.1
+defusedxml>=0.7.1
 numpy
 pandas>=2.1
 scipy
